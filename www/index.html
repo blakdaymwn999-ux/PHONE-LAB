@@ -16,8 +16,8 @@ main{max-width:950px;margin:auto;padding:17px}
 h1{font-size:25px;margin:13px 0 8px}
 .sub{color:#9eb2c8;line-height:1.8;font-size:14px}
 .panel{background:#0e2033;border:1px solid #203a52;border-radius:18px;padding:15px;margin:16px 0}
-.viewer{height:calc(100dvh - 150px);min-height:520px;position:relative;overflow:hidden;border-radius:16px;background:radial-gradient(ellipse at center,#173653,#091522 72%)}
-#scene{width:100%;height:100%;display:block}
+.viewer{touch-action:none;overscroll-behavior:contain;height:calc(100dvh - 150px);min-height:520px;position:relative;overflow:hidden;border-radius:16px;background:radial-gradient(ellipse at center,#173653,#091522 72%)}
+#scene{width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
 .hint{position:absolute;bottom:10px;right:12px;left:12px;text-align:center;color:#b8d0e4;font-size:12px;pointer-events:none}
 .controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .controls button{flex:1;min-width:100px}
@@ -32,7 +32,7 @@ h1{font-size:25px;margin:13px 0 8px}
 .bar{display:flex;align-items:center;gap:10px;margin-top:13px}
 input[type=range]{flex:1;accent-color:#22c9c1}
 footer{text-align:center;color:#728ba2;font-size:12px;padding:20px}
-@media(min-width:700px){.parts{grid-template-columns:repeat(4,1fr)}.viewer{height:calc(100dvh - 150px);min-height:520px}}
+@media(min-width:700px){.parts{grid-template-columns:repeat(4,1fr)}.viewer{touch-action:none;overscroll-behavior:contain;height:calc(100dvh - 150px);min-height:520px}}
 </style>
 </head>
 <body>
@@ -161,11 +161,11 @@ window.addEventListener('resize',resize);resize();
 let down=false,lastX=0,lastY=0,rotX=0,rotY=0;
 const canvas=$('scene');
 canvas.addEventListener('pointerdown',e=>{down=true;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId)});
-canvas.addEventListener('pointerup',()=>down=false);
+canvas.addEventListener('pointerup',()=>down=false);canvas.addEventListener('pointercancel',()=>down=false);
 canvas.addEventListener('pointermove',e=>{
 if(!down)return;
-rotY+=(e.clientX-lastX)*.009;
-rotX+=(e.clientY-lastY)*.009;
+rotY+=(e.clientX-lastX)*.014;
+rotX+=(e.clientY-lastY)*.014;
 rotX=Math.max(-1.1,Math.min(1.1,rotX));
 lastX=e.clientX;lastY=e.clientY;
 });
@@ -231,8 +231,8 @@ $('rotate').onclick=()=>{auto=!auto;$('rotate').classList.toggle('active',auto)}
 function animate(){
 requestAnimationFrame(animate);
 if(auto&&!down)rotY+=.006;
-phone.rotation.y+=(rotY-phone.rotation.y)*.08;
-phone.rotation.x+=(rotX-phone.rotation.x)*.08;
+phone.rotation.y+=(rotY-phone.rotation.y)*.25;
+phone.rotation.x+=(rotX-phone.rotation.x)*.25;
 Object.values(parts).forEach(g=>{
 const t=g.userData.offset.clone().multiplyScalar(exploded);
 g.position.lerp(t,.12);
