@@ -159,16 +159,48 @@ camera.aspect=r.width/r.height;camera.updateProjectionMatrix();
 }
 window.addEventListener('resize',resize);resize();
 let down=false,lastX=0,lastY=0,rotX=0,rotY=0;
+let pointers=new Map(),pinchDistance=0;
+function zoom(factor){
+ const distance=camera.position.length();
+ camera.position.normalize().multiplyScalar(Math.max(5,Math.min(20,distance*factor)));
+ camera.lookAt(0,0,0);
+}
+$('zoomIn').addEventListener('click',()=>zoom(.82));
+$('zoomOut').addEventListener('click',()=>zoom(1.22));
+function getPinchDistance(){
+ const pts=[...pointers.values()];
+ return Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
+}
 const canvas=$('scene');
-canvas.addEventListener('pointerdown',e=>{down=true;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId)});
-canvas.addEventListener('pointerup',()=>down=false);canvas.addEventListener('pointercancel',()=>down=false);
-canvas.addEventListener('pointermove',e=>{
-if(!down)return;
-rotY+=(e.clientX-lastX)*.014;
-rotX+=(e.clientY-lastY)*.014;
-rotX=Math.max(-1.1,Math.min(1.1,rotX));
-lastX=e.clientX;lastY=e.clientY;
+canvas.addEventListener('pointerdown',e=>{
+ canvas.setPointerCapture(e.pointerId);
+ pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ down=pointers.size===1;
+ lastX=e.clientX;lastY=e.clientY;
+ if(pointers.size===2)pinchDistance=getPinchDistance();
 });
+canvas.addEventListener('pointermove',e=>{
+ if(!pointers.has(e.pointerId))return;
+ pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(pointers.size>=2){
+  const d=getPinchDistance();
+  if(pinchDistance>0&&d>0)zoom(pinchDistance/d);
+  pinchDistance=d;down=false;return;
+ }
+ if(!down)return;
+ rotY+=(e.clientX-lastX)*.014;
+ rotX+=(e.clientY-lastY)*.014;
+ rotX=Math.max(-1.1,Math.min(1.1,rotX));
+ lastX=e.clientX;lastY=e.clientY;
+});
+function endPointer(e){
+ pointers.delete(e.pointerId);
+ down=pointers.size===1;
+ pinchDistance=pointers.size===2?getPinchDistance():0;
+ if(down){const pt=[...pointers.values()][0];lastX=pt.x;lastY=pt.y;}
+}
+canvas.addEventListener('pointerup',endPointer);
+canvas.addEventListener('pointercancel',endPointer);
 const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();
 canvas.addEventListener('click',e=>{
 const r=canvas.getBoundingClientRect();
