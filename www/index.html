@@ -75,6 +75,7 @@ footer{text-align:center;color:#728ba2;font-size:12px;padding:20px}
 
 <script type="module">
 import * as THREE from './vendor/three/three.module.js';
+import { OBJLoader } from './vendor/three/OBJLoader.js';
 
 const $=id=>document.getElementById(id);
 let english=false,exploded=0,auto=false,selected='screen';
@@ -262,6 +263,42 @@ $('level').oninput=e=>setLevel(e.target.value);
 $('explode').onclick=()=>setLevel(100);
 $('assemble').onclick=()=>setLevel(0);
 $('rotate').onclick=()=>{auto=!auto;$('rotate').classList.toggle('active',auto)};
+
+// Real Samsung Galaxy A14 5G exterior model
+const realPhone = new THREE.Group();
+phone.add(realPhone);
+const objLoader = new OBJLoader();
+objLoader.load('./models/OBJ/SAMSUNG%20Galaxy%20A14%205G.obj', object => {
+  const bounds = new THREE.Box3().setFromObject(object);
+  const size = bounds.getSize(new THREE.Vector3());
+  const center = bounds.getCenter(new THREE.Vector3());
+
+  object.position.sub(center);
+  realPhone.scale.setScalar(3.6 / size.y);
+
+  const realisticMaterial = new THREE.MeshStandardMaterial({
+    color: 0x9ba9b8,
+    metalness: 0.65,
+    roughness: 0.28
+  });
+
+  object.traverse(child => {
+    if (child.isMesh) {
+      child.material = realisticMaterial;
+      child.castShadow = true;
+      child.receiveShadow = true;
+    }
+  });
+
+  realPhone.add(object);
+  if (parts.back) parts.back.visible = false;
+  if (parts.frame) parts.frame.visible = false;
+  if (parts.screen) parts.screen.visible = false;
+  console.log('Samsung Galaxy A14 5G model loaded');
+}, undefined, error => {
+  console.error('Could not load phone OBJ model:', error);
+});
+
 function animate(){
 requestAnimationFrame(animate);
 if(auto&&!down)rotY+=.006;
